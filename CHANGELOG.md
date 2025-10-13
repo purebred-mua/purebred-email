@@ -4,6 +4,10 @@
   Thanks to Ruben Astudillo for the report, reproducer, and
   initial proposed fix.  ([#97])
 
+- Fix handling of white space between successive encoded-words.
+  Thanks to Philip Kranz for the report and proposed fix.  ([#95])
+
+[#95]: https://github.com/purebred-mua/purebred-email/issues/95
 [#97]: https://github.com/purebred-mua/purebred-email/pull/97
 
 
