@@ -142,6 +142,17 @@ test-suite tests
     , hedgehog
     , quickcheck-instances
 
+test-suite leak
+  import: language
+  type: exitcode-stdio-1.0
+  hs-source-dirs: tests
+  main-is: Leak.hs
+  ghc-options: -rtsopts=all
+  build-depends:
+      base
+    , bytestring
+    , purebred-email
+
 executable purebred-email-parse
   import: language
   if !flag(demos)
