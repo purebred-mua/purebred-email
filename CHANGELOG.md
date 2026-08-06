@@ -7,8 +7,12 @@
 - Fix handling of white space between successive encoded-words.
   Thanks to Philip Kranz for the report and proposed fix.  ([#95])
 
+- Accept non-canonical Base64 padding bits in base64 content
+  transfer encoding.  Credit: Marc Scholten. ([#98])
+
 [#95]: https://github.com/purebred-mua/purebred-email/issues/95
 [#97]: https://github.com/purebred-mua/purebred-email/pull/97
+[#98]: https://github.com/purebred-mua/purebred-email/pull/98
 
 
 ## Version 0.7 (2025-08-31)

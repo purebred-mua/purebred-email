@@ -79,7 +79,27 @@ Notes about decoding requirements:
 
 -}
 contentTransferDecodeBase64 :: B.ByteString -> Either String B.ByteString
-contentTransferDecodeBase64 = B64.decode . B.filter isBase64Char
+contentTransferDecodeBase64 input =
+  case B64.decode encoded of
+    Right decoded -> Right decoded
+    Left err
+      | hasValidBase64Framing encoded -> Right (B64.decodeLenient encoded)
+      | otherwise -> Left err
+  where
+  encoded = B.filter isBase64Char input
+
+-- Some mail producers emit non-zero padding bits in the final Base64
+-- quantum.  The bytes remain unambiguous, but base64-bytestring's strict
+-- decoder rejects the non-canonical representation.  Accept that transport
+-- defect only when the input otherwise has valid Base64 length and padding;
+-- malformed framing remains an error.
+--
+hasValidBase64Framing :: B.ByteString -> Bool
+hasValidBase64Framing encoded =
+  B.length encoded `mod` 4 == 0
+  && B.length padding <= 2
+  where
+  padding = B.takeWhileEnd (== 61) encoded
 
 contentTransferEncodingBase64 :: ContentTransferEncoding
 contentTransferEncodingBase64 = prism'

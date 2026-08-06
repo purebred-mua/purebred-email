@@ -24,6 +24,7 @@ import Control.Lens (clonePrism, preview, review)
 import qualified Data.ByteString as B
 
 import Test.Tasty
+import Test.Tasty.HUnit (testCase, (@?=))
 import Test.Tasty.QuickCheck
 import Test.QuickCheck.Instances ()
 
@@ -38,6 +39,10 @@ properties = localOption (QuickCheckMaxSize 1000) $
     [ testGroup "Content-Transfer-Encoding properties"
       [ testProperty "base64 round-trip"
           (prop_roundtrip contentTransferEncodingBase64)
+      , testCase "base64 accepts non-zero padding bits from MIME producers" $
+          preview (clonePrism contentTransferEncodingBase64) "WB==" @?= Just "X"
+      , testCase "base64 still rejects malformed padding" $
+          preview (clonePrism contentTransferEncodingBase64) "A===" @?= Nothing
       , testProperty "quoted-printable round-trip"
           (prop_roundtrip contentTransferEncodingQuotedPrintable)
       , testProperty "base64 line length <= 76"
