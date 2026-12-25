@@ -34,8 +34,6 @@ module Data.MIME.TransferEncoding
   , chooseTransferEncoding
   ) where
 
-import Data.Monoid (Sum(Sum), Any(Any))
-
 import Control.Lens
 import qualified Data.ByteString as B
 import Data.ByteString.Lens (bytes)
@@ -137,5 +135,6 @@ chooseTransferEncoding s
     qpBytes c
       | encodingRequiredNonEOL QuotedPrintable c = 3
       | otherwise = 1
-    (Any doEnc, Sum nQP) = foldMapOf bytes (\c -> (Any (needEnc c), Sum (qpBytes c))) s
+    doEnc = anyOf bytes needEnc s
+    nQP = foldlOf' bytes (flip ((+) . qpBytes)) 0 s
     nB64 = ((B.length s + 2) `div` 3) * 4

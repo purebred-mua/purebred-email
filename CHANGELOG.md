@@ -1,3 +1,11 @@
+## Version NEXT
+
+- Fix space leak in content transfer encoding determination.
+  ([#97])
+
+[#97]: https://github.com/purebred-mua/purebred-email/pull/97
+
+
 ## Version 0.7 (2025-08-31)
 
 - Support non-ASCII UTF-8 in `Subject` and other unstructured
