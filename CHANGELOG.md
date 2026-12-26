@@ -1,7 +1,8 @@
 ## Version NEXT
 
 - Fix space leak in content transfer encoding determination.
-  ([#97])
+  Thanks to Ruben Astudillo for the report, reproducer, and
+  initial proposed fix.  ([#97])
 
 [#97]: https://github.com/purebred-mua/purebred-email/pull/97
 
