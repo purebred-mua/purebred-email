@@ -14,6 +14,8 @@
 -- You should have received a copy of the GNU Affero General Public License
 -- along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+{-# LANGUAGE OverloadedStrings #-}
+
 module EncodedWord where
 
 import Data.MIME.Charset
@@ -21,13 +23,27 @@ import Data.MIME.EncodedWord
 
 import Test.Tasty
 import Test.Tasty.Hedgehog
+import Test.Tasty.HUnit (testCase, (@?=))
 import Hedgehog
 import qualified Hedgehog.Gen as Gen
 import qualified Hedgehog.Range as Range
 
 properties :: TestTree
-properties = localOption (HedgehogTestLimit (Just 1000)) $
-  testProperty "encodeEncodedWords roundtrip" prop_roundtrip
+properties = testGroup "encoded-words"
+  [ localOption (HedgehogTestLimit (Just 1000)) $
+      testProperty "encodeEncodedWords roundtrip" prop_roundtrip
+  , testCase "multi-byte character split across encoded-words" $ do
+      decode "=?UTF-8?Q?=C3?= =?UTF-8?Q?=A9?=" @?= "\233"
+      decode "=?UTF-8?Q?=C3?==?utf-8?Q?=A9?=" @?= "\233"
+      decode "=?UTF-8?B?8J+Y?=  =?UTF-8?Q?=80_ok?=" @?= "\128512 ok"
+      decode "=?UTF-16BE?B?2D0=?= =?UTF-16BE?B?3gA=?=" @?= "\128512"
+  , testCase "encoded-words with different charsets are decoded separately" $
+      decode "=?UTF-8?Q?a=C3=A9?= =?ISO-8859-1?Q?=E9?=" @?= "a\233\233"
+  , testCase "undecodable encoded-word is kept when joining" $
+      decode "=?UTF-8?B?bogus?= =?UTF-8?B?w6k=?=" @?= "=?UTF-8?B?bogus?=\233"
+  ]
+  where
+    decode = decodeEncodedWords defaultCharsets
 
 prop_roundtrip :: Property
 prop_roundtrip = property $ do

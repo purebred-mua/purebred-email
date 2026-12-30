@@ -10,6 +10,9 @@
 - Accept non-canonical Base64 padding bits in base64 content
   transfer encoding.  Credit: Marc Scholten. ([#98])
 
+- Decode a multi-byte character that is split across two adjacent
+  encoded-words with the same charset.
+
 [#95]: https://github.com/purebred-mua/purebred-email/issues/95
 [#97]: https://github.com/purebred-mua/purebred-email/pull/97
 [#98]: https://github.com/purebred-mua/purebred-email/pull/98

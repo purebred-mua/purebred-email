@@ -35,6 +35,8 @@ module Data.MIME.EncodedWord
   ) where
 
 import Control.Applicative ((<|>), optional)
+import Data.Either (partitionEithers)
+import Data.List (groupBy)
 import Data.Maybe (fromMaybe, isJust)
 import Data.Monoid (Sum(Sum), Any(Any))
 
@@ -166,9 +168,17 @@ transferEncodeEncodedWord (TransferDecodedEncodedWord charset lang s) =
 -- 田田
 -- @
 --
+-- A multi-byte character split across two adjacent encoded-words
+-- with the same charset is decoded (although RFC 2047 forbids it)
+--
+-- @
+-- λ> T.putStrLn $ decodeEncodedWords defaultCharsets "=?utf-8?Q?=C3?= =?utf-8?Q?=A9?="
+-- é
+-- @
+--
 decodeEncodedWords :: CharsetLookup -> B.ByteString -> T.Text
 decodeEncodedWords charsets s =
-  either (const (decodeLenient s)) (foldMap conv) (parseOnly tokens s)
+  either (const (decodeLenient s)) decodeTokens (parseOnly tokens s)
   where
     tokens :: Parser [Either B.ByteString EncodedWord]
     tokens =
@@ -180,7 +190,41 @@ decodeEncodedWords charsets s =
     evenMore =
       liftA2 (:) (Right <$ takeWhile1 isWsp <* "=?" <*> encodedWord) evenMore
       <|> tokens
-    conv = either decodeLenient (decodeEncodedWord charsets)
+
+    -- An empty clear-text chunk sits between two encoded-words written
+    -- with no white space between them; drop it so they can be joined.
+    decodeTokens =
+      foldMap conv . groupBy joinable . filter (either (not . B.null) (const True))
+    conv ts = case partitionEithers ts of
+      (cleartext, []) -> foldMap decodeLenient cleartext
+      (_, ws) -> decodeEncodedWordRun charsets ws
+
+    -- Some producers split a multi-byte character across two adjacent
+    -- encoded-words (RFC 2047 section 5 forbids it, but it happens).
+    -- Join adjacent words that have the same charset, so they are
+    -- charset-decoded together.  Stateful charsets (ISO-2022-*, UTF-7,
+    -- HZ) are not joined: each word carries its own escape sequences,
+    -- and decoders reject the redundant ones in the joined data.
+    joinable (Right w) (Right w') =
+      _encodedWordCharset w == _encodedWordCharset w'
+      && not (stateful (CI.foldedCase (_encodedWordCharset w)))
+    joinable _ _ = False
+    stateful name =
+      "iso-2022-" `B.isPrefixOf` name || name `elem` ["utf-7", "hz-gb-2312"]
+
+-- | Decode adjacent encoded-words that have the same charset as one
+-- piece of text.  If any of them cannot be transfer-decoded, or the
+-- charset decoding fails, decode them one by one instead.
+decodeEncodedWordRun :: CharsetLookup -> [EncodedWord] -> T.Text
+decodeEncodedWordRun charsets ws = case ws of
+  (EncodedWord charset lang _ _ : _ : _) ->
+    either
+      (const (foldMap (decodeEncodedWord charsets) ws) :: EncodingError -> T.Text)
+      id
+      ( traverse (fmap _transDecWordText . view transferDecoded) ws
+        >>= view (charsetDecoded charsets)
+              . TransferDecodedEncodedWord charset lang . mconcat )
+  _ -> foldMap (decodeEncodedWord charsets) ws
 
 -- | Decode an 'EncodedWord'.  If transfer or charset decoding fails,
 -- returns the serialised encoded word.
